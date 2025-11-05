@@ -6,39 +6,40 @@ import java.util.concurrent.CountDownLatch;
 
 public class Tamagochi implements Runnable {
 
+    // Enumeracion de los posibles estados del Tamagochi
     public enum Estado { NADA, COMIENDO, JUGANDO, LIMPIANDO, MUERTO }
 
-    private String nombre;
-    private Estado estado;
-    private boolean vivo;
-    private int suciedad;
-    private final Random random = new Random();
-    private long inicioVida;
-    private static final int TIEMPO_VIDA = 5 * 60 * 1000; // 5 minutos
-    private CountDownLatch latch;
-    private Scanner sc = new Scanner(System.in);
+    private String nombre; // nombre del Tamagochi
+    private Estado estado; // estado actual
+    private boolean vivo;  // si esta vivo o no
+    private int suciedad;  // nivel de suciedad
+    private final Random random = new Random(); // generador de numeros aleatorios
+    private long inicioVida; // tiempo en el que nacio
+    private static final int TIEMPO_VIDA = 5 * 60 * 1000; // tiempo de vida en milisegundos (5 minutos)
+    private CountDownLatch latch; // control de sincronizacion para acciones
+    private Scanner sc = new Scanner(System.in); // scanner para leer del usuario
 
     public Tamagochi(String nombre) {
         this.nombre = nombre;
-        this.estado = Estado.NADA;
+        this.estado = Estado.NADA; // empieza ocioso
         this.vivo = true;
         this.suciedad = 0;
     }
 
     @Override
     public void run() {
-        inicioVida = System.currentTimeMillis();
-        long ultimoEnsuciamiento = System.currentTimeMillis();
+        inicioVida = System.currentTimeMillis(); // registramos el inicio de vida
+        long ultimoEnsuciamiento = System.currentTimeMillis(); // control de ensuciamiento
 
-        System.out.println(nombre + " ha nacido 🐣");
+        System.out.println(nombre + " ha nacido");
 
         while (vivo) {
             try {
-                Thread.sleep(1000);
+                Thread.sleep(1000); // "pulso" de vida cada segundo
 
-                // Comprobar tiempo de vida
+                // Comprobar si ha superado su tiempo de vida
                 if (System.currentTimeMillis() - inicioVida >= TIEMPO_VIDA) {
-                    System.out.println(nombre + " ha vivido 5 minutos y muere 💀");
+                    System.out.println(nombre + " ha vivido 5 minutos y muere");
                     morir();
                     break;
                 }
@@ -49,16 +50,16 @@ public class Tamagochi implements Runnable {
                     ultimoEnsuciamiento = System.currentTimeMillis();
 
                     if (suciedad == 5)
-                        System.out.println(nombre + ": Estoy empezando a estar sucio 😕");
+                        System.out.println(nombre + ": estoy empezando a estar sucio");
 
                     if (suciedad >= 10) {
-                        System.out.println(nombre + ": Estoy demasiado sucio y muero 💀");
+                        System.out.println(nombre + ": estoy demasiado sucio y muero");
                         morir();
                         break;
                     }
                 }
 
-                // Ejecutar acciones según el estado
+                // Ejecutar acciones segun el estado actual
                 switch (estado) {
                     case COMIENDO:
                         accionComer();
@@ -70,7 +71,7 @@ public class Tamagochi implements Runnable {
                         accionJugar();
                         break;
                     case NADA:
-                        // Ocioso
+                        // ocioso, no hace nada
                         break;
                     case MUERTO:
                         vivo = false;
@@ -84,66 +85,70 @@ public class Tamagochi implements Runnable {
     }
 
     // -----------------------------
-    // Acciones
+    // Acciones que realiza el Tamagochi
     // -----------------------------
 
+    // Accion de comer
     private void accionComer() throws InterruptedException {
-        System.out.println(nombre + " está comiendo 🍎");
-        Thread.sleep(1000 + random.nextInt(4000));
-        System.out.println(nombre + " ha terminado de comer 😋");
-        estado = Estado.NADA;
-        latch.countDown();
+        System.out.println(nombre + " esta comiendo");
+        Thread.sleep(1000 + random.nextInt(4000)); // tiempo aleatorio de comida
+        System.out.println(nombre + " ha terminado de comer");
+        estado = Estado.NADA; // vuelve a ocioso
+        latch.countDown(); // liberamos al cuidador que estaba esperando
     }
 
+    // Accion de limpiarse
     private void accionLimpiar() throws InterruptedException {
-        System.out.println(nombre + " se está bañando 🛁");
-        Thread.sleep(5000);
-        suciedad = 0;
-        System.out.println(nombre + " ha quedado limpio ✨");
-        estado = Estado.NADA;
-        latch.countDown();
+        System.out.println(nombre + " se esta limpiando");
+        Thread.sleep(5000); // tiempo de limpieza
+        suciedad = 0; // queda limpio
+        System.out.println(nombre + " ha quedado limpio");
+        estado = Estado.NADA; // vuelve a ocioso
+        latch.countDown(); // liberamos al cuidador
     }
 
+    // Accion de jugar
     private void accionJugar() throws InterruptedException {
         int a, b, respuesta;
         boolean jugando = true;
 
         while (jugando && vivo) {
+            // generamos dos numeros aleatorios cuya suma sea menor que 10
             do {
                 a = random.nextInt(10);
                 b = random.nextInt(10);
             } while ((a + b) >= 10);
 
-            System.out.print(nombre + ": ¿Cuánto es " + a + " + " + b + "? ");
+            System.out.print(nombre + ": cuanto es " + a + " + " + b + "? ");
 
             try {
                 respuesta = Integer.parseInt(sc.nextLine());
                 if (respuesta == (a + b)) {
-                    System.out.println(nombre + ": ¡Correcto! 😄");
-                    jugando = false;
+                    System.out.println(nombre + ": correcto");
+                    jugando = false; // termina el juego
                 } else {
-                    System.out.println(nombre + ": Incorrecto, intenta otra vez...");
+                    System.out.println(nombre + ": incorrecto, intenta otra vez");
                 }
             } catch (NumberFormatException e) {
-                System.out.println("Por favor, introduce un número válido.");
+                System.out.println("Por favor introduce un numero valido");
             }
         }
 
-        estado = Estado.NADA;
-        latch.countDown();
+        estado = Estado.NADA; // vuelve a ocioso
+        latch.countDown(); // liberamos al cuidador
     }
 
     // -----------------------------
-    // Métodos del cuidador
+    // Metodos que puede usar el cuidador
     // -----------------------------
 
     public synchronized void comer() {
         if (estado == Estado.NADA && vivo) {
-            latch = new CountDownLatch(1);
-            estado = Estado.COMIENDO;
+            latch = new CountDownLatch(1); // inicializamos contador
+            estado = Estado.COMIENDO; // cambiamos el estado
             try { latch.await(); } catch (InterruptedException e) { e.printStackTrace(); }
         } else {
-            System.out.println(nombre + " está ocupado y no puede comer.");
+            System.out.println(nombre + " esta ocupado y no puede comer");
         }
     }
 
@@ -153,7 +158,7 @@ public class Tamagochi implements Runnable {
             estado = Estado.LIMPIANDO;
             try { latch.await(); } catch (InterruptedException e) { e.printStackTrace(); }
         } else {
-            System.out.println(nombre + " está ocupado y no puede bañarse.");
+            System.out.println(nombre + " esta ocupado y no puede limpiarse");
         }
     }
 
@@ -163,26 +168,27 @@ public class Tamagochi implements Runnable {
             estado = Estado.JUGANDO;
             try { latch.await(); } catch (InterruptedException e) { e.printStackTrace(); }
         } else {
-            System.out.println(nombre + " está ocupado y no puede jugar.");
+            System.out.println(nombre + " esta ocupado y no puede jugar");
         }
     }
 
     public synchronized void matar() {
         if (estado == Estado.NADA && vivo) {
-            System.out.println(nombre + " ha sido destruido 💀");
+            System.out.println(nombre + " ha sido destruido");
             morir();
         } else if (vivo) {
-            System.out.println(nombre + " está ocupado y no puede morir ahora...");
+            System.out.println(nombre + " esta ocupado y no puede morir ahora");
         }
     }
 
+    // Metodo privado para morir
     private void morir() {
         vivo = false;
         estado = Estado.MUERTO;
     }
 
     // -----------------------------
-    // Getters
+    // Getters para que el cuidador pueda acceder
     // -----------------------------
     public String getNombre() { return nombre; }
     public boolean isVivo() { return vivo; }
